@@ -1273,3 +1273,25 @@
 .landing-skeleton-time-chip { width:85px; height:35px; border-radius:20px; }
 @media(max-width:720px) { .landing-skeleton-hero { min-height:380px; } .landing-skeleton-hero-content { padding-top:45px; padding-bottom:45px; } .landing-skeleton-title { height:39px; } .landing-skeleton-availability { grid-template-columns:1fr; } .landing-skeleton-filters { grid-template-columns:1fr; } .landing-skeleton-panel { padding:15px 10px; } .landing-skeleton-service { flex-basis:220px; } .landing-skeleton-day { min-height:54px; padding:7px 2px; } .landing-skeleton-day-label { width:75%; } }
 @media(prefers-reduced-motion:reduce) { .landing-skeleton-block::after { animation:none; } }
+
+/* Christmas theme, only active on public landing during the seasonal window. */
+.landing-xmas { isolation:isolate; }
+.landing-xmas .landing-hero-content { padding-top:100px; padding-bottom:76px; }
+.landing-xmas .landing-share-button { z-index:5; }
+.landing-xmas-lights { position:absolute; inset:0 0 auto; width:100%; height:64px; z-index:3; pointer-events:none; overflow:visible; }
+.landing-xmas-bulb { filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 7px currentColor); }
+.landing-xmas-snow { position:absolute; inset:0; z-index:1; pointer-events:none; color:white; }
+.landing-xmas-snow span { position:absolute; text-shadow:0 0 5px #fff; line-height:1; }
+.landing-xmas-drift { position:absolute; bottom:-8px; left:-2%; width:104%; height:25px; z-index:3; pointer-events:none; background:radial-gradient(ellipse at 8% 100%,#fff 0 52%,transparent 54%),radial-gradient(ellipse at 35% 100%,#e8f6ff 0 50%,transparent 52%),radial-gradient(ellipse at 65% 100%,#fff 0 54%,transparent 56%),radial-gradient(ellipse at 93% 100%,#e8f6ff 0 53%,transparent 55%); background-size:38% 100%; background-repeat:repeat-x; background-color:transparent; filter:drop-shadow(0 -2px 4px #cce9ff80); }
+.landing-xmas-logo { position:relative; width:max-content; margin:0 auto 24px; }
+.landing-xmas-logo .landing-logo,.landing-xmas-logo .landing-logo-fallback { display:block; margin:0; }
+.landing-xmas-logo .landing-logo-fallback { display:flex; }
+.landing-xmas-hat { position:absolute; width:88px; height:auto; top:-36px; right:-22px; transform:rotate(8deg); filter:drop-shadow(0 4px 4px #0005); pointer-events:none; }
+.landing-xmas-holly { display:inline-block; width:clamp(20px,5vw,40px); height:auto; vertical-align:middle; margin:0 .16em; filter:drop-shadow(0 2px 2px #0005); }
+.landing-xmas-ribbon { position:relative; width:max-content; max-width:88%; margin:14px auto 0; padding:5px 20px 7px; color:white; font:italic 700 clamp(23px,5vw,36px)/1.15 Georgia,serif; text-shadow:0 2px 2px #620b16; isolation:isolate; }
+.landing-xmas-ribbon span { display:block; position:relative; z-index:1; padding:6px 18px; background:linear-gradient(#e3263a,#950c20 54%,#c9152b); border-block:2px solid #f8cc69; border-radius:50% 50% 12% 12% / 15% 15% 10% 10%; box-shadow:0 4px 8px #0004; }
+.landing-xmas-ribbon::before,.landing-xmas-ribbon::after { content:""; position:absolute; width:40px; height:75%; top:20%; background:linear-gradient(#d22c3a,#800c1c); border-block:2px solid #e8ad42; z-index:0; }
+.landing-xmas-ribbon::before { left:0; clip-path:polygon(0 0,100% 7%,100% 93%,0 100%,24% 50%); }
+.landing-xmas-ribbon::after { right:0; clip-path:polygon(0 7%,100% 0,76% 50%,100% 100%,0 93%); }
+.landing-xmas .landing-hero-text { margin-top:15px; }
+@media(max-width:720px) { .landing-xmas .landing-hero-content { padding-top:104px; padding-bottom:64px; } .landing-xmas-lights { height:48px; } .landing-xmas .landing-hero h1 { font-size:clamp(30px,8vw,48px); } .landing-xmas-ribbon { margin-top:9px; } }

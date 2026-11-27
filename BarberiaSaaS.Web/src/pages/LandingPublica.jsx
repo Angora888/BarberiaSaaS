@@ -25,6 +25,31 @@ import { useAppDialog } from "../context/AppDialogContext";
 
 import "./LandingPublica.css";
 
+
+// Seasonal decoration is presentation-only; tenant branding stays unchanged.
+function temporadaNavidena() {
+  const now = new Date();
+  return now.getMonth() === 11 || (now.getMonth() === 10 && now.getDate() >= 26);
+}
+
+function ChristmasLights() {
+  return <svg className="landing-xmas-lights" viewBox="0 0 400 68" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 4 Q65 66 150 15 T310 25 T410 8" fill="none" stroke="#30452c" strokeWidth="2.5"/>
+    {[ [12,20],[36,32],[60,35],[84,30],[108,24],[132,15],[156,12],[180,10],[204,14],[228,22],[252,31],[276,35],[300,31],[324,26],[348,30],[372,25],[396,12] ].map(([x,y],i) => <g key={i} style={{color:["#ff424c","#ffda58","#65ff9b"][i%3]}}><rect x={x-2} y={y-3} width="4" height="7" rx="1" fill="#344235"/><ellipse cx={x} cy={y+7} rx="3.5" ry="5" fill="currentColor" className="landing-xmas-bulb"/></g>)}
+  </svg>;
+}
+function ChristmasHat() {
+  return <svg className="landing-xmas-hat" viewBox="0 0 120 90" aria-hidden="true">
+    <path d="M9 53 Q14 13 55 8 Q94 2 104 40 L111 68 L91 70 Q85 43 72 43 L77 65Z" fill="#bb1427" stroke="#920e20" strokeWidth="2"/>
+    <path d="M20 44 Q37 11 65 16 Q83 16 95 37 Q71 23 54 32 L47 50Z" fill="#ed3545"/>
+    <path d="M8 49 Q42 42 79 60 Q86 65 82 76 Q79 83 70 79 Q36 64 10 70 Q1 69 3 59Z" fill="#fff" stroke="#e3e8eb" strokeWidth="2"/>
+    <circle cx="108" cy="72" r="12" fill="#fff" stroke="#e3e8eb" strokeWidth="2"/>
+  </svg>;
+}
+function ChristmasHolly() {
+  return <svg className="landing-xmas-holly" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 26 Q5 25 3 8 L12 11 15 3 21 12 29 10 27 19Z M24 26 Q28 8 45 7 L41 16 47 21 37 24 38 32Z M24 26 Q13 28 8 42 L19 39 24 46 28 36 35 35Z" fill="#438a36" stroke="#b4c66a" strokeWidth="1.2"/><circle cx="23" cy="25" r="5" fill="#b81225"/><circle cx="31" cy="29" r="5" fill="#e22b39"/><circle cx="21" cy="34" r="5" fill="#d51e32"/></svg>;
+}
+
 const formatearHoraPublica = (hora) => {
   if (!hora) return "";
 
@@ -745,7 +770,8 @@ function LandingPublica() {
     >
       {/* HERO */}
 
-      <header className="landing-hero">
+      <header className={`landing-hero${temporadaNavidena() ? " landing-xmas" : ""}`}>
+        {temporadaNavidena() && <><ChristmasLights /><div className="landing-xmas-snow" aria-hidden="true">{Array.from({length:18},(_,i)=><span key={i} style={{left:`${(i*37+5)%97}%`,top:`${(i*23+12)%91}%`,fontSize:`${8+(i%4)*6}px`,opacity:0.25+(i%3)*0.2}}>❄</span>)}</div><div className="landing-xmas-drift" aria-hidden="true" /></>}
         <div className="landing-hero-overlay" />
 
         <button
@@ -759,6 +785,7 @@ function LandingPublica() {
         </button>
 
         <div className="landing-hero-content">
+          <div className={temporadaNavidena() ? "landing-xmas-logo" : undefined} style={!temporadaNavidena() ? {display:"contents"} : undefined}>
           {landing.branding
             ?.logoUrl ? (
             <img
@@ -779,13 +806,18 @@ function LandingPublica() {
             </div>
           )}
 
+          {temporadaNavidena() && <ChristmasHat />}
+          </div>
           <p className="landing-eyebrow">
             {landing.branding?.frasePresentacion || "Belleza • Bienestar • Estilo"}
           </p>
 
           <h1>
+            {temporadaNavidena() && <ChristmasHolly />}
             {nombreNegocio}
+            {temporadaNavidena() && <ChristmasHolly />}
           </h1>
+          {temporadaNavidena() && <div className="landing-xmas-ribbon"><span>Feliz Navidad</span></div>}
 
           <p className="landing-hero-text">
             Conoce nuestros
