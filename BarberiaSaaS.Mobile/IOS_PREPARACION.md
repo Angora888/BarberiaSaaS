@@ -65,3 +65,46 @@ Todos los cambios posteriores de la preparación de iOS deben ir a `feature/miag
 - Android sigue usando sus estilos y rutas existentes; los cambios visuales nuevos están condicionados a iOS.
 - Pruebas físicas pendientes: teclado numérico decimal, scroll hasta guardar, más de 10 productos, muchos servicios seleccionados, fotos del profesional, descuentos y cobros parciales. No ingresar ventas reales durante la validación.
 
+
+## Checklist de primera entrega a TestFlight (2026-11-27)
+
+### Antes de activar Apple Developer (Windows PowerShell)
+
+Desde la raíz del repositorio, con cambios locales guardados:
+
+```powershell
+git fetch origin
+git switch feature/miagenda-ios
+git pull --ff-only origin feature/miagenda-ios
+cd BarberiaSaaS.Mobile
+npm ci
+npx expo install --check
+npm run typecheck
+npx expo-doctor
+npx expo config --type public
+````
+
+Si no existe package-lock.json, usar npm install en lugar de npm ci. Revisar errores antes de compilar; no cambiar dependencias automáticamente. Confirmar Bundle ID com.miagendacr.app, nombre iOS Mi Agenda CR, versión 1.0.1 y buildNumber único para cada nueva subida. No incluir secretos en app.json ni en Git.
+
+### Después de activar la membresía
+
+- Confirmar el equipo Apple correcto, aceptar acuerdos pendientes, registrar el App ID explícito y habilitar Sign in with Apple y Push Notifications según corresponda.
+- Crear el registro Mi Agenda CR en App Store Connect con el mismo Bundle ID. El Apple ID numérico del registro no es el Bundle ID.
+- Usar un entorno backend de pruebas con la migración Apple aplicada de forma controlada; verificar audiencia del token, URL de API y aislamiento de datos antes de probar autenticación y operaciones de escritura. No aplicar migraciones ni desplegar main como parte de este checklist.
+- Instalar TestFlight en el iPhone.
+
+```powershell
+npx eas-cli login
+npx eas-cli build --platform ios --profile production
+npx eas-cli submit --platform ios --profile production
+````
+
+Seleccionar explícitamente el build recién generado y el equipo correcto. El perfil production usa distribución store; preview es para distribución interna ad hoc y no se sube a TestFlight. No usar auto-submit para esta primera prueba. Si se repite una subida, incrementar ios.buildNumber antes de compilar. La subida a TestFlight no publica la aplicación en la tienda.
+
+### Antes de revisión pública
+
+- Probar inicio de sesión, vinculación Apple, cierre de sesión, roles, agenda, contactos, permisos, notificaciones y recuperación de contraseña en iPhone físico con datos de prueba.
+- Revisar privacidad, eliminación de cuenta si la aplicación permite crear cuentas, declaración de datos, uso de cifrado, screenshots y acceso de revisión; evaluar las reglas vigentes de pagos y suscripciones antes de presentar la app.
+- No compartir certificados, claves privadas, contraseñas ni códigos MFA por chat o Git.
+
+Referencias oficiales: https://docs.expo.dev/submit/testflight/ y https://docs.expo.dev/submit/ios/.
