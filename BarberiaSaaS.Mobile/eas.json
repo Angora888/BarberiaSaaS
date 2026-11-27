@@ -11,8 +11,14 @@
     },
     "production": {
       "ios": {
-        "simulator": false
+        "simulator": false,
+        "distribution": "store"
       }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {}
     }
   }
 }
