@@ -4,6 +4,8 @@ import {
   FaClock,
   FaDollarSign,
   FaEye,
+  FaFilePdf,
+  FaShareAlt,
   FaMoneyBillWave,
   FaTimes,
   FaWallet
@@ -20,6 +22,106 @@ const METODOS_PAGO = [
   "Transferencia"
 ];
 
+
+ // Generate a paginated PDF locally, using canvas for Unicode/currency support.
+function crearPdfCuenta(cuenta, moneda, fecha, cliente) {
+  const W = 1240, H = 1754, M = 95;
+  const paginas = [];
+  let canvas, ctx, y;
+  const nuevaPagina = () => {
+    canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#172033"; ctx.fillRect(0, 0, W, 180);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 48px sans-serif";
+    ctx.fillText("Estado de cuenta", M, 83);
+    ctx.font = "30px sans-serif";
+    ctx.fillText("Cuenta #" + cuenta.id + "  |  Página " + (paginas.length + 1), M, 137);
+    y = 245;
+  };
+  const cerrarPagina = () => {
+    const bytes = Uint8Array.from(atob(canvas.toDataURL("image/jpeg", 0.94).split(",")[1]), c => c.charCodeAt(0));
+    paginas.push(bytes);
+  };
+  const linea = (valor, negrita = false, color = "#172033") => {
+    const font = (negrita ? "bold " : "") + "34px sans-serif";
+    ctx.font = font;
+    const texto = String(valor ?? "—");
+    const lineas = [];
+    let actual = "";
+    for (const char of texto) {
+      if (char === "\n" || ctx.measureText(actual + char).width > W - 2 * M) {
+        lineas.push(actual); actual = char === "\n" ? "" : char;
+      } else actual += char;
+    }
+    lineas.push(actual);
+    for (const parte of lineas) {
+      if (y > H - 105) { cerrarPagina(); nuevaPagina(); }
+      ctx.font = font; ctx.fillStyle = color;
+      ctx.fillText(parte, M, y); y += 48;
+    }
+  };
+  nuevaPagina();
+  linea("Cliente: " + cliente, true);
+  linea("Sucursal: " + (cuenta.sucursal || "—"));
+  linea("Fecha de emisión: " + fecha(new Date().toISOString()));
+  linea("Estado: " + cuenta.estado);
+  y += 24;
+  linea("Monto original: " + moneda(cuenta.montoOriginal));
+  linea("Total abonado: " + moneda(cuenta.montoPagado));
+  linea("Saldo pendiente: " + moneda(cuenta.saldoPendiente), true, "#9f1239");
+  y += 32;
+  linea("Historial de abonos", true);
+  if (!cuenta.abonos?.length) linea("Aún no hay pagos registrados.");
+  for (const abono of cuenta.abonos || []) {
+    if (y > H - 230) { cerrarPagina(); nuevaPagina(); }
+    y += 16;
+    linea(moneda(abono.monto) + "  |  " + (abono.metodoPago || "—"), true);
+    linea(fecha(abono.fechaPago));
+    // Internal notes are deliberately excluded from customer-facing statements.
+    y += 12;
+  }
+  cerrarPagina();
+  const encoder = new TextEncoder();
+  const partes = [], offsets = [0];
+  let longitud = 0;
+  const agregar = valor => {
+    const bytes = typeof valor === "string" ? encoder.encode(valor) : valor;
+    partes.push(bytes); longitud += bytes.length;
+  };
+  const objeto = (id, cuerpo, stream) => {
+    offsets[id] = longitud;
+    agregar(id + " 0 obj\n" + cuerpo);
+    if (stream) { agregar("\nstream\n"); agregar(stream); agregar("\nendstream"); }
+    agregar("\nendobj\n");
+  };
+  agregar("%PDF-1.4\n");
+  objeto(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  objeto(2, "<< /Type /Pages /Count " + paginas.length + " /Kids [" +
+    paginas.map((_, i) => (3 + i * 3) + " 0 R").join(" ") + "] >>");
+  paginas.forEach((jpeg, i) => {
+    const id = 3 + i * 3;
+    objeto(id, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 " + (id + 1) + " 0 R >> >> /Contents " + (id + 2) + " 0 R >>");
+    objeto(id + 1, "<< /Type /XObject /Subtype /Image /Width " + W + " /Height " + H + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>", jpeg);
+    const dibujo = encoder.encode("q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n");
+    objeto(id + 2, "<< /Length " + dibujo.length + " >>", dibujo);
+  });
+  const xref = longitud;
+  agregar("xref\n0 " + offsets.length + "\n0000000000 65535 f \n");
+  for (const offset of offsets.slice(1)) agregar(String(offset).padStart(10, "0") + " 00000 n \n");
+  agregar("trailer\n<< /Size " + offsets.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+  return new File(partes, "estado-de-cuenta-" + cuenta.id + ".pdf", { type: "application/pdf" });
+}
+
+function descargarPdf(archivo) {
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement("a");
+  enlace.href = url; enlace.download = archivo.name;
+  document.body.appendChild(enlace); enlace.click(); enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function CuentasPorCobrar() {
   const { formatearMoneda, formatearFechaHora } = useConfiguracion();
 
@@ -32,6 +134,7 @@ function CuentasPorCobrar() {
   const [cuentaDetalle, setCuentaDetalle] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState("");
+  const [avisoPdf, setAvisoPdf] = useState("");
 
   const [mostrarAbono, setMostrarAbono] = useState(false);
   const [guardandoAbono, setGuardandoAbono] = useState(false);
@@ -125,6 +228,7 @@ function CuentasPorCobrar() {
 
   const abrirDetalle = async (id) => {
     try {
+      setAvisoPdf("");
       setCargandoDetalle(true);
       setErrorDetalle("");
       setCuentaDetalle(null);
@@ -230,6 +334,22 @@ function CuentasPorCobrar() {
   const nombreCliente = (cliente) => {
     const nombre = `${cliente?.nombre || ""} ${cliente?.apellidos || ""}`.trim();
     return nombre || "Cliente";
+  };
+
+  const exportarPdf = async (compartir = false) => {
+    if (!cuentaDetalle || guardandoAbono || cargandoDetalle) return;
+    setAvisoPdf("");
+    try {
+      const archivo = crearPdfCuenta(cuentaDetalle, formatearMoneda, formatearFecha, nombreCliente(cuentaDetalle.cliente));
+      if (compartir && navigator.share && navigator.canShare?.({ files: [archivo] })) {
+        await navigator.share({ files: [archivo] });
+      } else {
+        descargarPdf(archivo);
+        if (compartir) setAvisoPdf("PDF descargado. Adjunta el archivo en el chat de WhatsApp del cliente.");
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") setAvisoPdf("No fue posible exportar o compartir el PDF. Intenta descargarlo.");
+    }
   };
 
   const claseEstado = (estado) => {
@@ -447,9 +567,16 @@ function CuentasPorCobrar() {
                     </div>
                   )}
 
-                  <div className="d-flex align-items-center justify-content-between mt-4 mb-3">
+                  <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-4 mb-3">
                     <h5 className="mb-0">Historial de abonos</h5>
 
+                    <div className="d-flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-outline-secondary" disabled={guardandoAbono} onClick={() => exportarPdf()}>
+                        <FaFilePdf className="me-1" /> Exportar PDF
+                      </button>
+                      <button type="button" className="btn btn-outline-success" disabled={guardandoAbono} onClick={() => exportarPdf(true)}>
+                        <FaShareAlt className="me-1" /> Compartir PDF
+                      </button>
                     {(cuentaDetalle.estado === "Pendiente" ||
                       cuentaDetalle.estado === "Parcial") && (
                       <button className="btn btn-primary" onClick={abrirAbono}>
@@ -457,7 +584,9 @@ function CuentasPorCobrar() {
                         Registrar abono
                       </button>
                     )}
+                    </div>
                   </div>
+                  {avisoPdf && <div className="alert alert-info" role="status">{avisoPdf}</div>}
 
                   {!cuentaDetalle.abonos?.length ? (
                     <div className="cxc-no-payments">
