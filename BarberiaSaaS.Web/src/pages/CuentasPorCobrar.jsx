@@ -33,7 +33,7 @@ function crearPdfCuenta(cuenta, moneda, fecha, cliente) {
     canvas.width = W; canvas.height = H;
     ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#172033"; ctx.fillRect(0, 0, W, 180);
+    ctx.fillStyle = "#be185d"; ctx.fillRect(0, 0, W, 180);
     ctx.fillStyle = "#ffffff"; ctx.font = "bold 48px sans-serif";
     ctx.fillText("Estado de cuenta", M, 83);
     ctx.font = "30px sans-serif";
@@ -64,13 +64,11 @@ function crearPdfCuenta(cuenta, moneda, fecha, cliente) {
   };
   nuevaPagina();
   linea("Cliente: " + cliente, true);
-  linea("Sucursal: " + (cuenta.sucursal || "—"));
-  linea("Fecha de emisión: " + fecha(new Date().toISOString()));
   linea("Estado: " + cuenta.estado);
   y += 24;
   linea("Monto original: " + moneda(cuenta.montoOriginal));
   linea("Total abonado: " + moneda(cuenta.montoPagado));
-  linea("Saldo pendiente: " + moneda(cuenta.saldoPendiente), true, "#9f1239");
+  linea("Saldo pendiente: " + moneda(cuenta.saldoPendiente), true, "#be185d");
   y += 32;
   linea("Historial de abonos", true);
   if (!cuenta.abonos?.length) linea("Aún no hay pagos registrados.");
